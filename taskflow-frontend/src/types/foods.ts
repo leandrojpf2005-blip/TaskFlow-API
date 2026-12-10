@@ -1,12 +1,21 @@
 // Food DB + recipes. Food macros are per 100 g (matches the backend, which
 // computes recipe macros as food.calories * grams / 100).
 
+export interface FoodPortion {
+  label: string;
+  grams: number;
+  is_default: boolean;
+}
+
 export interface Food {
   id: number;
   name: string;
   /** Brand from the company table; null until the brands import runs. */
   brand?: string | null;
-  barcode: string;
+  barcode?: string | null;
+  unit?: "g" | "ml";
+  suspect?: boolean;
+  portions?: FoodPortion[];
   calories: number | null;
   protein_g: number | null;
   carbs_g: number | null;

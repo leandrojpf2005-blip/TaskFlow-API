@@ -11,7 +11,7 @@ import { mealLabel } from "../../lib/mealNames";
 import { ErrorBanner, ITile, LetterBadge, PBar, ScreenHeader, Stepper, errText } from "../../components/ui";
 import type { Loggable } from "../../types/loggable";
 
-type Unit = "g" | "portion100";
+type Unit = string;
 
 /** "Ajustar porção" — choose how much, see the macros live, add to a meal. */
 export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealId?: number }) {
@@ -21,16 +21,20 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
   const { meals, profile, date, bump, toast } = useApp();
   const { isFavorite, toggleFavorite } = usePrefs();
   const perGram = item.basis === "per100g";
-  const [unit, setUnit] = useState<Unit>("g");
-  const [raw, setRaw] = useState(perGram ? "100" : "1");
+  const u = item.unit ?? "g";
+  const portions = item.portions ?? [];
+  const [unit, setUnit] = useState<Unit>(perGram && portions.length ? "p0" : "g");
+  const [raw, setRaw] = useState(perGram && !portions.length ? "100" : "1");
   const [mealId, setMealId] = useState(initialMealId ?? mealForNow(meals)?.id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const unitSize = (x: Unit) => (x === "g" ? 1 : x === "portion100" ? 100 : portions[Number(x.slice(1))]?.grams ?? 1);
+
   const typed = parseNum(raw);
   const valid = Number.isFinite(typed) && typed > 0;
   // `amount` is what logFood expects: grams for catalogue foods, servings otherwise.
-  const amount = !valid ? 0 : perGram && unit === "portion100" ? typed * 100 : typed;
+  const amount = !valid ? 0 : perGram ? typed * unitSize(unit) : typed;
   const m = macrosFor(item, amount);
 
   const step = perGram ? (unit === "g" ? 10 : 0.5) : 0.5;
@@ -42,7 +46,7 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
 
   const chips: { label: string; value: number }[] = perGram
     ? unit === "g"
-      ? [50, 100, 150, 200].map((g) => ({ label: `${g} g`, value: g }))
+      ? [50, 100, 150, 200].map((g) => ({ label: `${g} ${u}`, value: g }))
       : [0.5, 1, 1.5, 2].map((p) => ({ label: `${f.num(p, 1)}×`, value: p }))
     : [
         { label: "½", value: 0.5 },
@@ -55,10 +59,12 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
   const sliderVal = Math.min(range.max, Math.max(range.min, valid ? typed : range.min));
   const fill = ((sliderVal - range.min) / (range.max - range.min)) * 100;
 
-  const unitLabel = perGram ? (unit === "g" ? "g" : "× 100 g") : t("food.servings");
-  const perLabel = perGram ? t("portion.per", { n: f.num(amount) }) : t("portion.perServings", { n: f.num(typed || 0, 2) });
+  const unitLabel = perGram ? (unit === "g" ? u : unit === "portion100" ? `× 100 ${u}` : "×") : t("food.servings");
+  const perLabel = perGram
+    ? t("portion.per", { n: f.num(amount), unit: u })
+    : t("portion.perServings", { n: f.num(typed || 0, 2) });
   const baseChip = perGram
-    ? t("portion.kcalPer100", { n: f.kcal(item.calories) })
+    ? t("portion.kcalPer100", { n: f.kcal(item.calories), unit: u })
     : t("portion.kcalPerServing", { n: f.kcal(item.calories) });
 
   const fav = isFavorite(item.key);
@@ -101,6 +107,7 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
       />
 
       <ErrorBanner message={error} onClose={() => setError(null)} />
+      {item.suspect && <p className="muted" style={{ fontSize: 13, margin: "0 4px 12px" }}>{t("portion.suspect")}</p>}
 
       <section className="card food-head">
         <LetterBadge text={item.name} tone="green" size="lg" />
@@ -121,13 +128,18 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
               onChange={(e) => {
                 const next = e.target.value as Unit;
                 // Keep the same physical amount when switching units.
-                if (valid) setRaw(fmtRaw(next === "g" ? typed * 100 : typed / 100));
+                if (valid) setRaw(fmtRaw(amount / unitSize(next)));
                 setUnit(next);
               }}
               aria-label={t("portion.unit")}
             >
-              <option value="g">{t("portion.grams")}</option>
-              <option value="portion100">{t("portion.portions100")}</option>
+              {portions.map((p, i) => (
+                <option key={p.label} value={`p${i}`}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="g">{u === "ml" ? "ml" : t("portion.grams")}</option>
+              <option value="portion100">{t("portion.portions100", { unit: u })}</option>
             </select>
           ) : (
             <span className="chip neutral">{t("food.servings")}</span>
@@ -162,7 +174,7 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
           />
           <span className="tnum">
             {perGram && unit === "g"
-              ? `${range.min} – ${range.max} g`
+              ? `${range.min} – ${range.max} ${u}`
               : `${f.num(range.min, 2)} – ${f.num(range.max)}×`}
           </span>
         </div>
