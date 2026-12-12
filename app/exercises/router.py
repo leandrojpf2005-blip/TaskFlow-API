@@ -10,5 +10,5 @@ def get_exercise(q: str | None = None, user=Depends(get_current_user)):
     return exercise_service.get_exercises(q)
 
 @router.post("", response_model=ExerciseOut)
-def new_exercise(exercise: NewExercise):
+def new_exercise(exercise: NewExercise, user=Depends(get_current_user)):
     return exercise_service.new_exercise(exercise)
