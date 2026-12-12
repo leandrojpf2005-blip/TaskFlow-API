@@ -23,4 +23,4 @@ jobs:
         run: pip install --no-cache-dir -r requirements.txt
 
       - name: Run unit tests
-        run: python -m pytest tests/test_nutrition.py tests/test_progress.py
+        run: python -m pytest tests/test_nutrition.py tests/test_progress.py tests/test_macros_schemas.py
