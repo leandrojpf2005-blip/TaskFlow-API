@@ -71,10 +71,11 @@ def update_food_entry(entry_id: int, changes: UpdateFoodEntry, user_id):
     protein = data.get("protein", existing["protein"])
     carbs = data.get("carbs", existing["carbs"])
     fat = data.get("fat", existing["fat"])
+    amount_g = data.get("amount_g", existing["amount_g"])
 
     try:
         check_macros(calories, protein, carbs, fat)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     
-    return macro_repo.update_food_entry(entry_id, user_id, meal_id, food_name, calories, protein, carbs, fat)
+    return macro_repo.update_food_entry(entry_id, user_id, meal_id, food_name, calories, protein, carbs, fat, amount_g)

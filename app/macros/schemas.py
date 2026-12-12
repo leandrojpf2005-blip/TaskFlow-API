@@ -8,7 +8,8 @@ def check_macros(calories, protein, carbs, fat):
     if calories is None:
         return True
     macro_kcal = (protein * 4) + (carbs * 4) + (fat * 9)
-    if calories < macro_kcal:
+    allowed_difference = max(40, macro_kcal * 0.3) 
+    if calories < (macro_kcal - allowed_difference):
         raise ValueError(f"Calories ({calories}) cannot be less than calculated macros ({macro_kcal})")
     return True
 
@@ -53,6 +54,7 @@ class UpdateFoodEntry(BaseModel):
     protein: float | None = Field(default=None, ge=0)
     carbs: float | None = Field(default=None, ge=0)
     fat: float | None = Field(default=None, ge=0)
+    amount_g: float | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def validate_macros(self):

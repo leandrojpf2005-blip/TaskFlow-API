@@ -18,6 +18,9 @@ export function EntrySheet({ entry, onClose }: { entry: FoodEntry; onClose: () =
   const [p, setP] = useState(String(entry.protein ?? ""));
   const [c, setC] = useState(String(entry.carbs ?? ""));
   const [fat, setFat] = useState(String(entry.fat ?? ""));
+  const baseAmount = Number(entry.amount_g ?? 0);
+  const hasAmount = baseAmount > 0;
+  const [amount, setAmount] = useState(hasAmount ? String(baseAmount) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmNode, ask] = useConfirm();
@@ -27,8 +30,22 @@ export function EntrySheet({ entry, onClose }: { entry: FoodEntry; onClose: () =
     return Number.isFinite(n) ? n : null;
   };
 
+  const changeAmount = (value: string) => {
+    setAmount(value);
+    const n = num(value);
+    if (n === null || n <= 0) return;
+    const scaled = (v: number | null, decimals: number) =>
+      v === null ? "" : String(Number(((Number(v) * n) / baseAmount).toFixed(decimals)));
+    setKcal(scaled(entry.calories, 0));
+    setP(scaled(entry.protein, 1));
+    setC(scaled(entry.carbs, 1));
+    setFat(scaled(entry.fat, 1));
+  };
+
   const save = async () => {
     if (!name.trim()) return setError(t("quick.needName"));
+    const newAmount = num(amount);
+    if (hasAmount && (newAmount === null || newAmount <= 0)) return setError(t("portion.needAmount"));
     setBusy(true);
     setError(null);
     try {
@@ -39,6 +56,7 @@ export function EntrySheet({ entry, onClose }: { entry: FoodEntry; onClose: () =
         protein: num(p),
         carbs: num(c),
         fat: num(fat),
+        ...(hasAmount ? { amount_g: newAmount } : {}),
       });
       bump("diary");
       toast(t("common.saved"));
@@ -86,6 +104,15 @@ export function EntrySheet({ entry, onClose }: { entry: FoodEntry; onClose: () =
           ))}
         </select>
       </label>
+      {hasAmount && (
+        <label className="field">
+          <span>{t("portion.quantity")}</span>
+          <div className="input-wrap">
+            <input className="input" inputMode="decimal" value={amount} onChange={(e) => changeAmount(e.target.value)} />
+            <span className="unit">g / ml</span>
+          </div>
+        </label>
+      )}
       <div className="field">
         <span>{t("portion.calories")}</span>
         <div className="input-wrap">

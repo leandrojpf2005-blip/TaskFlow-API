@@ -39,3 +39,9 @@ def test_check_macros_handles_decimal_and_float_together():
 def test_check_macros_rejects_mixed_types_when_impossible():
     with pytest.raises(ValueError):
         check_macros(400, 300.0, Decimal("54.0"), Decimal("5.0"))
+
+def test_one_protein_bar_is_accepted():
+    check_macros(198, 20, 17, 6.6)
+
+def test_five_protein_bar_is_accepted():
+    check_macros(990, 100, 85, 33)
