@@ -7,12 +7,14 @@ import {
   Flame,
   Minus,
   Plus,
+  ScanBarcode,
   Search,
   Trash2,
   Utensils,
   X,
 } from "lucide-react";
 import * as foodsApi from "../../api/foods";
+import { Barcode } from "./Barcode";
 import { useApp } from "../../lib/appData";
 import { useNav } from "../../lib/nav";
 import { useLang } from "../../lib/langHooks";
@@ -436,6 +438,7 @@ interface BuildItem {
 /** "Nova receita" — name, servings, ingredients by weight. */
 function RecipeBuilder({ onCreated }: { onCreated: () => void }) {
   const { t } = useLang();
+  const nav = useNav();
   const f = useFmt();
   const { bump, toast } = useApp();
   const [name, setName] = useState("");
@@ -462,6 +465,9 @@ function RecipeBuilder({ onCreated }: { onCreated: () => void }) {
       window.clearTimeout(timer);
     };
   }, [query]);
+
+  const addIngredient = (food: Food) =>
+    setItems((prev) => [...prev, { food, grams: String(food.portions?.[0]?.grams ?? 100) }]);
 
   const total = items.reduce<Macros>(
     (acc, it) => {
@@ -558,6 +564,9 @@ function RecipeBuilder({ onCreated }: { onCreated: () => void }) {
             placeholder={t("recipes.addIngredient")}
             aria-label={t("recipes.addIngredient")}
           />
+          <button className="scan" onClick={() => nav.push(<Barcode onFound={addIngredient} />)} aria-label={t("add.barcode")}>
+            <ScanBarcode />
+          </button>
         </div>
         {results.length > 0 && (
           <div className="search-results">
@@ -565,7 +574,7 @@ function RecipeBuilder({ onCreated }: { onCreated: () => void }) {
               <button
                 key={food.id}
                 onClick={() => {
-                  setItems((prev) => [...prev, { food, grams: "100" }]);
+                  addIngredient(food);
                   setQ("");
                 }}
               >
