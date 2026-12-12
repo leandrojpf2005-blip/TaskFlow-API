@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from app.macros.schemas import NewFoodEntry, UpdateFoodEntry, NewMeal, UpdateMeal
 from app.macros import repository as macro_repo
-
+from app.macros.schemas import check_macros
 
 def get_meals(user_id):
     return macro_repo.get_meals(user_id)
@@ -72,4 +72,9 @@ def update_food_entry(entry_id: int, changes: UpdateFoodEntry, user_id):
     carbs = data.get("carbs", existing["carbs"])
     fat = data.get("fat", existing["fat"])
 
+    try:
+        check_macros(calories, protein, carbs, fat)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    
     return macro_repo.update_food_entry(entry_id, user_id, meal_id, food_name, calories, protein, carbs, fat)
