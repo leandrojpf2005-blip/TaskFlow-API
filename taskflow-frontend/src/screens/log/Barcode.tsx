@@ -7,6 +7,7 @@ import { EmptyState, ScreenHeader } from "../../components/ui";
 import { Portion } from "./Portion";
 import { QuickAdd } from "./QuickAdd";
 import { foodToLoggable } from "../../types/loggable";
+import type { Food } from "../../types/foods";
 
 // The Shape Detection API isn't in TypeScript's DOM lib yet.
 interface DetectedBarcode {
@@ -24,7 +25,7 @@ declare global {
 type CamState = "starting" | "on" | "unsupported" | "denied";
 
 /** "Ler código de barras" — camera scan where the browser supports it, else type the code. */
-export function Barcode({ mealId }: { mealId?: number }) {
+export function Barcode({ mealId, onFound }: { mealId?: number; onFound?: (food: Food) => void }) {
   const { t } = useLang();
   const nav = useNav();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -41,7 +42,12 @@ export function Barcode({ mealId }: { mealId?: number }) {
     setNotFound(null);
     try {
       const food = await lookupBarcode(clean);
-      nav.replace(<Portion item={foodToLoggable(food)} mealId={mealId} />);
+      if (onFound) {
+        onFound(food);
+        nav.pop();
+      } else {
+        nav.replace(<Portion item={foodToLoggable(food)} mealId={mealId} />);
+      }
     } catch {
       setNotFound(clean);
       handled.current = false;
@@ -148,10 +154,12 @@ export function Barcode({ mealId }: { mealId?: number }) {
           title={t("barcode.notFound")}
           text={t("barcode.notFoundHint", { code: notFound })}
           action={
-            <button className="btn btn-secondary" onClick={() => nav.replace(<QuickAdd mealId={mealId} />)}>
-              <Zap />
-              {t("food.quick")}
-            </button>
+            onFound ? undefined : (
+              <button className="btn btn-secondary" onClick={() => nav.replace(<QuickAdd mealId={mealId} />)}>
+                <Zap />
+                {t("food.quick")}
+              </button>
+            )
           }
         />
       )}
