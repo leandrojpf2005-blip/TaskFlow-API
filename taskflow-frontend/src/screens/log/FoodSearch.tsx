@@ -78,17 +78,7 @@ export function FoodSearch({ mealId }: { mealId?: number }) {
     return list;
   }, [recents, sort, lang]);
 
-  // The catalogue search has no ordering, so rank here: exact name, then
-  // names starting with the query, then shorter (more generic) names.
-  const ranked = useMemo(() => {
-    const needle = query.toLowerCase();
-    const score = (n: string) => {
-      const l = n.toLowerCase();
-      return (l === needle ? 0 : l.startsWith(needle) ? 1 : 2) * 1000 + n.length;
-    };
-    return [...(results ?? [])].sort((a, b) => score(a.name) - score(b.name));
-  }, [results, query]);
-  const rows: Loggable[] = searchingMode ? ranked.map(foodToLoggable) : filter === "favorites" ? favorites : history;
+  const rows: Loggable[] = searchingMode ? (results ?? []).map(foodToLoggable) : filter === "favorites" ? favorites : history;
 
   const open = (item: Loggable) => nav.push(<Portion item={item} mealId={meal?.id} />);
 
@@ -197,7 +187,7 @@ export function FoodSearch({ mealId }: { mealId?: number }) {
                       ) : null}
                     </span>
                     <span className="sub">
-                      {[item.brand, item.basis === "per100g" ? "100 g" : t("food.lastPortion")].filter(Boolean).join(" · ")}
+                      {[item.brand, item.basis === "per100g" ? `100 ${item.unit ?? "g"}` : t("food.lastPortion")].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <span className="kcal-col">

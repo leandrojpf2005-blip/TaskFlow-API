@@ -1,6 +1,8 @@
 // Anything that can be logged to the diary: a catalogue food (macros per
 // 100 g), a past diary entry or a recipe serving (macros per serving).
 
+import type { FoodPortion } from "./foods";
+
 export interface Macros {
   calories: number;
   protein: number;
@@ -17,6 +19,9 @@ export interface Loggable extends Macros {
   foodId?: number;
   /** Brand, shown under the name ("Continente · 100 g"). */
   brand?: string | null;
+  unit?: "g" | "ml";
+  portions?: FoodPortion[];
+  suspect?: boolean;
 }
 
 export const ZERO_MACROS: Macros = { calories: 0, protein: 0, carbs: 0, fat: 0 };
@@ -37,6 +42,9 @@ export function foodToLoggable(food: {
   id: number;
   name: string;
   brand?: string | null;
+  unit?: "g" | "ml";
+  portions?: FoodPortion[];
+  suspect?: boolean;
   calories: number | null;
   protein_g: number | null;
   carbs_g: number | null;
@@ -48,6 +56,9 @@ export function foodToLoggable(food: {
     basis: "per100g",
     foodId: food.id,
     brand: food.brand?.trim() || null,
+    unit: food.unit ?? "g",
+    portions: [...(food.portions ?? [])].sort((a, b) => Number(b.is_default) - Number(a.is_default)),
+    suspect: food.suspect ?? false,
     calories: Number(food.calories ?? 0),
     protein: Number(food.protein_g ?? 0),
     carbs: Number(food.carbs_g ?? 0),

@@ -1,11 +1,21 @@
 from app.foods import repository as food_repo
 from app.foods.schemas import NewFood
 
+def _with_portions(foods):
+    portions = food_repo.get_portions([f["id"] for f in foods]) if foods else []
+    by_food = {}
+    for p in portions:
+        by_food.setdefault(p["food_id"], []).append(p)
+    return [{**f, "portions": by_food.get(f["id"], [])} for f in foods]
+
 def search_foods(q):
-    return food_repo.search_foods(q)
+    return _with_portions(food_repo.search_foods(q))
 
 def search_foods_barcode(barcode):
-    return food_repo.search_foods_barcode(barcode)
+    food = food_repo.search_foods_barcode(barcode)
+    if food is None:
+        return None
+    return _with_portions([food])[0]
 
 def new_food(food: NewFood):
     return food_repo.create_food(

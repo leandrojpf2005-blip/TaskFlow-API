@@ -10,8 +10,8 @@ router = APIRouter(prefix="/foods", tags=["foods"])
 def search_foods(q: str, user=Depends(get_current_user)):
     return food_service.search_foods(q)
 
-@router.post("")
-def create_food(food: NewFood):
+@router.post("", response_model=FoodOut)
+def create_food(food: NewFood, user=Depends(get_current_user)):
     return food_service.new_food(food)
 
 @router.get("/barcode/{barcode}", response_model=FoodOut)
