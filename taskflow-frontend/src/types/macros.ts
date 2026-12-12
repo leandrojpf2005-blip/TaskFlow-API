@@ -18,6 +18,8 @@ export interface FoodEntry {
   protein: number | null;
   carbs: number | null;
   fat: number | null;
+  food_id?: number | null;
+  amount_g?: number | null;
 }
 
 export interface NewFoodEntry {
@@ -41,6 +43,7 @@ export interface UpdateFoodEntry {
   protein?: number | null;
   carbs?: number | null;
   fat?: number | null;
+  amount_g?: number | null;
 }
 
 export interface MacroTargets {
