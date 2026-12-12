@@ -7,7 +7,7 @@ import { useLang } from "../../lib/langHooks";
 import { usePrefs } from "../../lib/prefs";
 import { useFmt } from "../../lib/useFmt";
 import { loadRecents, type RecentFood } from "../../lib/recents";
-import { logFood, mealForNow } from "../../lib/logFood";
+import { logFood, macrosFor, mealForNow } from "../../lib/logFood";
 import { mealLabel } from "../../lib/mealNames";
 import { parseDay, todayIso } from "../../lib/dates";
 import { Chip, EmptyState, ErrorBanner, Info, LetterBadge, ScreenHeader, errText } from "../../components/ui";
@@ -82,12 +82,15 @@ export function FoodSearch({ mealId }: { mealId?: number }) {
 
   const open = (item: Loggable) => nav.push(<Portion item={item} mealId={meal?.id} />);
 
+  const defaultAmount = (item: Loggable) =>
+    item.basis === "per100g" ? (item.portions?.[0]?.grams ?? 100) : 1;
+
   const quickAdd = async (item: Loggable) => {
     if (!meal) return;
     setBusyKey(item.key);
     setError(null);
     try {
-      await logFood(item, item.basis === "per100g" ? 100 : 1, meal.id, date);
+      await logFood(item, defaultAmount(item), meal.id, date);
       bump("diary");
       toast(t("add.added", { meal: mealLabel(meal.name, lang) }));
     } catch (e) {
@@ -187,11 +190,16 @@ export function FoodSearch({ mealId }: { mealId?: number }) {
                       ) : null}
                     </span>
                     <span className="sub">
-                      {[item.brand, item.basis === "per100g" ? `100 ${item.unit ?? "g"}` : t("food.lastPortion")].filter(Boolean).join(" · ")}
+                      {[
+                        item.brand,
+                        item.basis !== "per100g"
+                          ? t("food.lastPortion")
+                          : item.portions?.[0]?.label ?? `100 ${item.unit ?? "g"}`,
+                      ].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <span className="kcal-col">
-                    <b className="tnum">{f.kcal(item.calories)}</b>
+                    <b className="tnum">{f.kcal(macrosFor(item, defaultAmount(item)).calories)}</b>
                     <small>kcal</small>
                   </span>
                 </button>
