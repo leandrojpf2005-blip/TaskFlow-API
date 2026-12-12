@@ -120,7 +120,7 @@ def get_food_entry(entry_id, user_id):
         return cur.fetchone()
 
 
-def update_food_entry(entry_id, user_id, meal_id, food_name, calories, protein, carbs, fat):
+def update_food_entry(entry_id, user_id, meal_id, food_name, calories, protein, carbs, fat, amount_g):
     with get_cursor() as cur:
         cur.execute("""
             UPDATE food_log_entry
@@ -129,8 +129,9 @@ def update_food_entry(entry_id, user_id, meal_id, food_name, calories, protein, 
                 calories = %s,
                 protein = %s,
                 carbs = %s,
-                fat = %s
+                fat = %s,
+                amount_g = %s
             WHERE id = %s AND user_id = %s
-            RETURNING id, date, meal_id, food_name, calories, protein, carbs, fat
-        """, (meal_id, food_name, calories, protein, carbs, fat, entry_id, user_id))
+            RETURNING id, date, meal_id, food_name, calories, protein, carbs, fat, amount_g
+        """, (meal_id, food_name, calories, protein, carbs, fat, amount_g, entry_id, user_id))
         return cur.fetchone()
