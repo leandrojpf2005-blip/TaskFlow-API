@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -45,6 +46,50 @@ export function NavProvider({ children }: { children: ReactNode }) {
   // Scroll offset of each layer, restored when the layer above it closes.
   const scrolls = useRef<number[]>([]);
   const pendingScroll = useRef<number | null>(null);
+  const stackRef = useRef<NavEntry[]>([]);
+  const depth = useRef(0);
+  const going = useRef(false);
+
+  const syncHistory = useCallback(() => {
+    if (going.current) return;
+    const want = stackRef.current.length;
+    if (want > depth.current) {
+      for (let d = depth.current + 1; d <= want; d++) history.pushState({ navDepth: d }, "");
+      depth.current = want;
+    } else if (want < depth.current) {
+      going.current = true;
+      history.go(want - depth.current);
+    }
+  }, []);
+
+  useEffect(() => {
+    history.replaceState({ navDepth: 0 }, "");
+    const onPopState = (e: PopStateEvent) => {
+      const d = typeof e.state?.navDepth === "number" ? e.state.navDepth : 0;
+      depth.current = d;
+      if (going.current) {
+        going.current = false;
+        syncHistory();
+        return;
+      }
+      const open = stackRef.current.length;
+      if (d < open) {
+        pendingScroll.current = scrolls.current[d] ?? 0;
+        scrolls.current = scrolls.current.slice(0, d);
+        setStack((s) => s.slice(0, d));
+      } else if (d > open) {
+        going.current = true;
+        history.go(open - d);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [syncHistory]);
+
+  useEffect(() => {
+    stackRef.current = stack;
+    syncHistory();
+  }, [stack, syncHistory]);
 
   const push = useCallback((node: ReactNode, chrome: Chrome = "full") => {
     scrolls.current.push(window.scrollY);
