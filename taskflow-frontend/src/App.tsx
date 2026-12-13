@@ -6,6 +6,7 @@ import { getAuthToken } from "./api/client";
 import type { User } from "./api/auth";
 import type { Profile } from "./types/profile";
 import { useLang } from "./lib/langHooks";
+import { syncWidget } from "./lib/widget";
 import { PrefsProvider } from "./lib/prefs";
 import { AppDataProvider, useApp } from "./lib/appData";
 import { loadRecents } from "./lib/recents";
@@ -23,7 +24,7 @@ import { MoreTab } from "./screens/more/MoreTab";
 import { LogHub } from "./screens/log/LogHub";
 
 export default function App() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => !!getAuthToken());
 
@@ -35,6 +36,10 @@ export default function App() {
       .catch(() => authApi.logout())
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!loading) void syncWidget(lang, t);
+  }, [loading, user, lang, t]);
 
   if (loading) return <div className="splash">{t("common.loading")}</div>;
   if (!user) return <Welcome onAuthed={setUser} />;

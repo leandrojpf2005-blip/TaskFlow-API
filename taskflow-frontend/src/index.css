@@ -127,10 +127,22 @@ button:focus-visible {
 }
 
 /* ---------- shell ---------- */
+/* Full-screen on a phone, the page starts behind the clock: keep that strip free. */
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  z-index: 50;
+}
 .app {
   max-width: 460px;
   margin: 0 auto;
-  min-height: 100dvh;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px));
   position: relative;
 }
 .page {
@@ -3150,7 +3162,7 @@ input[type="range"].slider::-moz-range-thumb {
 
 /* ---------- auth & onboarding ---------- */
 .auth {
-  min-height: 100dvh;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px));
   display: flex;
   flex-direction: column;
   justify-content: center;

@@ -1,6 +1,8 @@
 // Theme = light / dark, Uplift look (sage accent).
 // Stamped as data-theme on <html>; palettes live in index.css.
 
+import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+
 export type ThemeKey = "light" | "dark";
 
 export interface ThemeDef {
@@ -31,6 +33,11 @@ export function getSavedTheme(): ThemeKey {
 
 export function applyTheme(key: ThemeKey) {
   document.documentElement.dataset.theme = key;
+  if (Capacitor.isNativePlatform()) {
+    // Clock and battery icons: light on the dark theme, dark on the light one.
+    const style = key === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+    SystemBars.setStyle({ style }).catch(() => undefined);
+  }
   try {
     localStorage.setItem(STORAGE_KEY, key);
   } catch {
