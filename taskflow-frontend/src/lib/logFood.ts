@@ -12,6 +12,12 @@ export function macrosFor(item: Macros & { basis: Loggable["basis"] }, amount: n
   return scaleMacros(item, item.basis === "per100g" ? amount / 100 : amount);
 }
 
+/** The amount a one-tap add uses: last time's grams, the food's usual portion, or one serving. */
+export function defaultAmount(item: Loggable): number {
+  if (item.basis !== "per100g") return 1;
+  return item.lastAmount ?? item.portions?.[0]?.grams ?? 100;
+}
+
 export async function logFood(item: Loggable, amount: number, mealId: number, date: string) {
   const m = macrosFor(item, amount);
   return createFoodEntry({

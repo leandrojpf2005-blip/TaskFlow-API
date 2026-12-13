@@ -5,11 +5,12 @@ import { useNav } from "../../lib/nav";
 import { useLang } from "../../lib/langHooks";
 import { useFmt } from "../../lib/useFmt";
 import { loadRecents, type RecentFood } from "../../lib/recents";
-import { logFood, mealForNow } from "../../lib/logFood";
+import { defaultAmount, logFood, macrosFor, mealForNow } from "../../lib/logFood";
 import { mealLabel } from "../../lib/mealNames";
 import { parseDay, todayIso } from "../../lib/dates";
 import { ErrorBanner, ITile, errText } from "../../components/ui";
 import { FoodSearch } from "./FoodSearch";
+import { Portion } from "./Portion";
 import { QuickAdd } from "./QuickAdd";
 import { Barcode } from "./Barcode";
 import { Recipes } from "./Recipes";
@@ -47,7 +48,7 @@ export function LogHub() {
     setBusyKey(r.key);
     setError(null);
     try {
-      await logFood(r, 1, activeMeal.id, date);
+      await logFood(r, defaultAmount(r), activeMeal.id, date);
       bump("diary");
       toast(t("add.added", { meal: mealLabel(activeMeal.name, lang) }));
     } catch (e) {
@@ -143,15 +144,18 @@ export function LogHub() {
         ) : (
           recents.slice(0, 3).map((r) => (
             <div className="recent-row" key={r.key}>
-              <div className="recent-chip">
+              <button className="recent-chip" onClick={() => nav.push(<Portion item={r} mealId={mid} />)}>
                 <span className="lbadge" style={{ width: 32, height: 32, borderRadius: 10, fontSize: 13 }}>
                   {r.name.charAt(0)}
                 </span>
                 <span style={{ minWidth: 0 }}>
                   <b>{r.name}</b>
-                  <small className="tnum">{f.kcal(r.calories)} kcal</small>
+                  <small className="tnum">
+                    {r.lastAmount ? `${f.num(r.lastAmount, 1)} g · ` : ""}
+                    {f.kcal(macrosFor(r, defaultAmount(r)).calories)} kcal
+                  </small>
                 </span>
-              </div>
+              </button>
               <button
                 className="add-circle lg"
                 onClick={() => quickLog(r)}

@@ -7,7 +7,7 @@ import { useLang } from "../../lib/langHooks";
 import { usePrefs } from "../../lib/prefs";
 import { useFmt } from "../../lib/useFmt";
 import { loadRecents, type RecentFood } from "../../lib/recents";
-import { logFood, macrosFor, mealForNow } from "../../lib/logFood";
+import { defaultAmount, logFood, macrosFor, mealForNow } from "../../lib/logFood";
 import { mealLabel } from "../../lib/mealNames";
 import { parseDay, todayIso } from "../../lib/dates";
 import { Chip, EmptyState, ErrorBanner, Info, LetterBadge, ScreenHeader, errText } from "../../components/ui";
@@ -20,6 +20,8 @@ import { foodToLoggable, type Loggable } from "../../types/loggable";
 
 type Filter = "favorites" | "history";
 type Sort = "recent" | "az" | "kcal";
+
+const loggedKcal = (item: Loggable) => macrosFor(item, defaultAmount(item)).calories;
 
 /** "Adicionar alimento" — search the catalogue, or pick from history/favourites. */
 export function FoodSearch({ mealId }: { mealId?: number }) {
@@ -74,16 +76,13 @@ export function FoodSearch({ mealId }: { mealId?: number }) {
     const list = [...(recents ?? [])];
     if (sort === "recent") list.sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count);
     if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name, lang));
-    if (sort === "kcal") list.sort((a, b) => b.calories - a.calories);
+    if (sort === "kcal") list.sort((a, b) => loggedKcal(b) - loggedKcal(a));
     return list;
   }, [recents, sort, lang]);
 
   const rows: Loggable[] = searchingMode ? (results ?? []).map(foodToLoggable) : filter === "favorites" ? favorites : history;
 
   const open = (item: Loggable) => nav.push(<Portion item={item} mealId={meal?.id} />);
-
-  const defaultAmount = (item: Loggable) =>
-    item.basis === "per100g" ? (item.portions?.[0]?.grams ?? 100) : 1;
 
   const quickAdd = async (item: Loggable) => {
     if (!meal) return;
@@ -194,12 +193,14 @@ export function FoodSearch({ mealId }: { mealId?: number }) {
                         item.brand,
                         item.basis !== "per100g"
                           ? t("food.lastPortion")
-                          : item.portions?.[0]?.label ?? `100 ${item.unit ?? "g"}`,
+                          : item.lastAmount
+                            ? `${f.num(item.lastAmount, 1)} ${item.unit ?? "g"}`
+                            : item.portions?.[0]?.label ?? `100 ${item.unit ?? "g"}`,
                       ].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <span className="kcal-col">
-                    <b className="tnum">{f.kcal(macrosFor(item, defaultAmount(item)).calories)}</b>
+                    <b className="tnum">{f.kcal(loggedKcal(item))}</b>
                     <small>kcal</small>
                   </span>
                 </button>
