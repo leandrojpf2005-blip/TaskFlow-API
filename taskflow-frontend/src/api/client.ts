@@ -42,6 +42,11 @@ export function getAuthToken(): string | null {
   return authToken;
 }
 
+/** The saved login, or null when "Remember me" was off. */
+export function getRememberedToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
 async function doFetch<T>(path: string, options: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
