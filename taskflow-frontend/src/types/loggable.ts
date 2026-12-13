@@ -21,6 +21,8 @@ export interface Loggable extends Macros {
   brand?: string | null;
   unit?: "g" | "ml";
   portions?: FoodPortion[];
+  /** Grams logged last time, used as the starting amount. */
+  lastAmount?: number;
   suspect?: boolean;
 }
 

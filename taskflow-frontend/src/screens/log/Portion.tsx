@@ -23,8 +23,10 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
   const perGram = item.basis === "per100g";
   const u = item.unit ?? "g";
   const portions = item.portions ?? [];
-  const [unit, setUnit] = useState<Unit>(perGram && portions.length ? "p0" : "g");
-  const [raw, setRaw] = useState(perGram && !portions.length ? "100" : "1");
+  const [unit, setUnit] = useState<Unit>(perGram && portions.length && !item.lastAmount ? "p0" : "g");
+  const [raw, setRaw] = useState(
+    perGram && item.lastAmount ? f.editable(item.lastAmount, 2) : perGram && !portions.length ? "100" : "1",
+  );
   const [mealId, setMealId] = useState(initialMealId ?? mealForNow(meals)?.id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
