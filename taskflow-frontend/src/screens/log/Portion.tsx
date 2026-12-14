@@ -81,7 +81,7 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
       await logFood(item, amount, meal.id, date);
       bump("diary");
       toast(t("add.added", { meal: mealLabel(meal.name, lang) }));
-      nav.goTab("home");
+      nav.logged();
     } catch (e) {
       setError(errText(e, t));
       setBusy(false);

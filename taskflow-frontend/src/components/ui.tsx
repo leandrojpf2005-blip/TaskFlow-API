@@ -155,12 +155,15 @@ export function LetterBadge({
   text,
   tone,
   size,
+  whole,
 }: {
   text: string;
   tone?: "green" | "coral" | "beige";
   size?: "lg";
+  /** Show all of `text` (initials) instead of its first letter. */
+  whole?: boolean;
 }) {
-  const letter = text.trim().charAt(0) || "·";
+  const letter = (whole ? text : text.trim().charAt(0)) || "·";
   return (
     <span className={`lbadge${tone ? ` ${tone}` : ""}${size ? ` ${size}` : ""}`} aria-hidden>
       {letter}
@@ -391,7 +394,7 @@ export function MacroDots({
   protein: number;
   carbs: number;
   fat: number;
-  suffix?: [string, string, string];
+  suffix?: [ReactNode, ReactNode, ReactNode];
   muted?: boolean;
   fmt: (n: number) => string;
 }) {

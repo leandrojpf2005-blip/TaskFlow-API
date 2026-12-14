@@ -23,6 +23,8 @@ export interface NavEntry {
   node: ReactNode;
   /** "tabs" keeps the bottom bar visible (the Log flow); "full" hides it. */
   chrome: Chrome;
+  /** Logging a food that started above this screen ends back on it. */
+  home?: boolean;
 }
 
 interface NavValue {
@@ -30,10 +32,12 @@ interface NavValue {
   /** Switch tab and close anything stacked on top. */
   goTab: (t: Tab) => void;
   stack: NavEntry[];
-  push: (node: ReactNode, chrome?: Chrome) => void;
+  push: (node: ReactNode, chrome?: Chrome, home?: boolean) => void;
   replace: (node: ReactNode, chrome?: Chrome) => void;
   pop: () => void;
   popToRoot: () => void;
+  /** A food was logged: back to the meal it was started from, else the Home tab. */
+  logged: () => void;
 }
 
 const Ctx = createContext<NavValue | null>(null);
@@ -91,10 +95,10 @@ export function NavProvider({ children }: { children: ReactNode }) {
     syncHistory();
   }, [stack, syncHistory]);
 
-  const push = useCallback((node: ReactNode, chrome: Chrome = "full") => {
+  const push = useCallback((node: ReactNode, chrome: Chrome = "full", home = false) => {
     scrolls.current.push(window.scrollY);
     pendingScroll.current = 0;
-    setStack((s) => [...s, { id: nextId++, node, chrome }]);
+    setStack((s) => [...s, { id: nextId++, node, chrome, home }]);
   }, []);
 
   const replace = useCallback((node: ReactNode, chrome: Chrome = "full") => {
@@ -120,6 +124,14 @@ export function NavProvider({ children }: { children: ReactNode }) {
     setTab(t);
   }, []);
 
+  const logged = useCallback(() => {
+    const at = stackRef.current.findLastIndex((e) => e.home);
+    if (at < 0) return goTab("home");
+    pendingScroll.current = scrolls.current[at + 1] ?? 0;
+    scrolls.current = scrolls.current.slice(0, at + 1);
+    setStack((s) => s.slice(0, at + 1));
+  }, [goTab]);
+
   useLayoutEffect(() => {
     if (pendingScroll.current !== null) {
       window.scrollTo(0, pendingScroll.current);
@@ -128,8 +140,8 @@ export function NavProvider({ children }: { children: ReactNode }) {
   }, [stack, tab]);
 
   const value = useMemo(
-    () => ({ tab, goTab, stack, push, replace, pop, popToRoot }),
-    [tab, goTab, stack, push, replace, pop, popToRoot],
+    () => ({ tab, goTab, stack, push, replace, pop, popToRoot, logged }),
+    [tab, goTab, stack, push, replace, pop, popToRoot, logged],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

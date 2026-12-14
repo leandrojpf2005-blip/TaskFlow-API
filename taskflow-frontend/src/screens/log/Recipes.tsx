@@ -251,7 +251,7 @@ export function RecipeLogSheet({ item, mealId, onClose }: { item: Loggable; meal
       bump("diary");
       toast(t("add.added", { meal: mealLabel(meal.name, lang) }));
       onClose();
-      nav.goTab("home");
+      nav.logged();
     } catch (e) {
       setError(errText(e, t));
       setBusy(false);
