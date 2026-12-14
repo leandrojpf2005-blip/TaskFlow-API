@@ -37,6 +37,11 @@ export function scaleMacros(m: Macros, factor: number): Macros {
   };
 }
 
+/** Once we know what a serving weighs, it can be logged by the gram. */
+export function withGrams<T extends Loggable>(item: T, grams: number): T {
+  return { ...item, ...scaleMacros(item, 100 / grams), basis: "per100g", lastAmount: grams };
+}
+
 export const nameKey = (name: string) => `name:${name.trim().toLowerCase()}`;
 
 /** A catalogue food (macros per 100 g) as something loggable. */
