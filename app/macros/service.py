@@ -38,6 +38,11 @@ def get_day(entry_date, user_id):
     return macro_repo.get_macros(user_id, entry_date)
 
 def create_food_entry(entry: NewFoodEntry, user_id):
+    meal_check = macro_repo.get_meal_id( entry.meal_id, user_id)
+
+    if meal_check is None:
+        raise HTTPException(status_code=404, detail="Meal not found")
+
     return macro_repo.new_food_entry(
         user_id,
         entry.meal_id,
@@ -62,10 +67,12 @@ def update_food_entry(entry_id: int, changes: UpdateFoodEntry, user_id):
 
     if existing is None:
         raise HTTPException(status_code=404, detail="Entry not found")
-
     data = changes.model_dump(exclude_unset=True)
 
     meal_id = data.get("meal_id", existing["meal_id"])
+    meal_check = macro_repo.get_meal_id(meal_id, user_id)
+    if meal_check is None:
+        raise HTTPException(status_code=404, detail="Meal not found")
     food_name = data.get("food_name", existing["food_name"])
     calories = data.get("calories", existing["calories"])
     protein = data.get("protein", existing["protein"])
