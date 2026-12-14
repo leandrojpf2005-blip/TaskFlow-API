@@ -8,6 +8,7 @@ import { logFood, mealForNow } from "../../lib/logFood";
 import { mealLabel } from "../../lib/mealNames";
 import { ErrorBanner, ITile, ScreenHeader, errText } from "../../components/ui";
 import { MacroInput } from "./EntrySheet";
+import { withGrams, type Loggable } from "../../types/loggable";
 
 /** "Adição rápida" — log calories and macros without searching. */
 export function QuickAdd({ mealId: initialMealId, initialName = "" }: { mealId?: number; initialName?: string }) {
@@ -19,6 +20,7 @@ export function QuickAdd({ mealId: initialMealId, initialName = "" }: { mealId?:
   const [p, setP] = useState("");
   const [c, setC] = useState("");
   const [fat, setFat] = useState("");
+  const [grams, setGrams] = useState("");
   const [mealId, setMealId] = useState(initialMealId ?? mealForNow(meals)?.id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,20 +38,19 @@ export function QuickAdd({ mealId: initialMealId, initialName = "" }: { mealId?:
     setBusy(true);
     setError(null);
     try {
-      await logFood(
-        {
-          key: "quick",
-          name: name.trim() || t("quick.defaultName"),
-          basis: "serving",
-          calories,
-          protein: n(p),
-          carbs: n(c),
-          fat: n(fat),
-        },
-        1,
-        meal.id,
-        date,
-      );
+      const food: Loggable = {
+        key: "quick",
+        name: name.trim() || t("quick.defaultName"),
+        basis: "serving",
+        calories,
+        protein: n(p),
+        carbs: n(c),
+        fat: n(fat),
+      };
+      // With a weight, the food can be logged again later with other grams.
+      const weight = n(grams);
+      if (weight > 0) await logFood(withGrams(food, weight), weight, meal.id, date);
+      else await logFood(food, 1, meal.id, date);
       bump("diary");
       toast(t("add.added", { meal: mealLabel(meal.name, lang) }));
       nav.goTab("home");
@@ -96,6 +97,20 @@ export function QuickAdd({ mealId: initialMealId, initialName = "" }: { mealId?:
             <MacroInput label={t("home.fat")} value={fat} onChange={setFat} />
           </div>
         </div>
+        <label className="field">
+          <span>{t("quick.weight")}</span>
+          <div className="input-wrap">
+            <input
+              className="input"
+              inputMode="decimal"
+              value={grams}
+              onChange={(e) => setGrams(e.target.value)}
+              placeholder="0"
+            />
+            <span className="unit">g</span>
+          </div>
+          <small className="muted">{t("quick.weightHint")}</small>
+        </label>
       </section>
 
       <p className="label-out">{t("portion.addTo")}</p>

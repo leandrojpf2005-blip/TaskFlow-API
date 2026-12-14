@@ -1,6 +1,6 @@
 import { getDay } from "../api/macros";
 import { addDays, todayIso } from "./dates";
-import { nameKey, scaleMacros, type Loggable } from "../types/loggable";
+import { nameKey, withGrams, type Loggable } from "../types/loggable";
 import type { FoodEntry } from "../types/macros";
 
 // Recent foods, derived from the last two weeks of diary entries until the
@@ -39,22 +39,19 @@ async function build(): Promise<RecentFood[]> {
         continue;
       }
       const grams = Number(e.amount_g ?? 0);
-      const logged = {
+      const food: RecentFood = {
+        key,
+        name: e.food_name,
+        basis: "serving",
+        foodId: e.food_id ?? undefined,
         calories: e.calories ?? 0,
         protein: Number(e.protein ?? 0),
         carbs: Number(e.carbs ?? 0),
         fat: Number(e.fat ?? 0),
-      };
-      byName.set(key, {
-        key,
-        name: e.food_name,
-        // With grams we can go back to per-100 g macros, so the amount stays editable.
-        ...(grams > 0
-          ? { ...scaleMacros(logged, 100 / grams), basis: "per100g" as const, foodId: e.food_id ?? undefined, lastAmount: grams }
-          : { ...logged, basis: "serving" as const }),
         count: 1,
         lastDate: e.date,
-      });
+      };
+      byName.set(key, grams > 0 ? withGrams(food, grams) : food);
     }
   });
   return [...byName.values()];

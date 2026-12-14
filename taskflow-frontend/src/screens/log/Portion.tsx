@@ -9,12 +9,33 @@ import { parseNum } from "../../lib/locale";
 import { logFood, macrosFor, mealForNow } from "../../lib/logFood";
 import { mealLabel } from "../../lib/mealNames";
 import { ErrorBanner, ITile, LetterBadge, PBar, ScreenHeader, Stepper, errText } from "../../components/ui";
-import type { Loggable } from "../../types/loggable";
+import { withGrams, type Loggable } from "../../types/loggable";
 
 type Unit = string;
 
 /** "Ajustar porção" — choose how much, see the macros live, add to a meal. */
-export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealId?: number }) {
+export function Portion({ item, mealId }: { item: Loggable; mealId?: number }) {
+  const [weighed, setWeighed] = useState<Loggable | null>(null);
+  // The key restarts the form, so it opens in grams once the weight is known.
+  return (
+    <PortionForm
+      key={weighed ? "grams" : "given"}
+      item={weighed ?? item}
+      mealId={mealId}
+      onWeight={(grams) => setWeighed(withGrams(item, grams))}
+    />
+  );
+}
+
+function PortionForm({
+  item,
+  mealId: initialMealId,
+  onWeight,
+}: {
+  item: Loggable;
+  mealId?: number;
+  onWeight: (grams: number) => void;
+}) {
   const { t, lang } = useLang();
   const f = useFmt();
   const nav = useNav();
@@ -28,6 +49,7 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
     perGram && item.lastAmount ? f.editable(item.lastAmount, 2) : perGram && !portions.length ? "100" : "1",
   );
   const [mealId, setMealId] = useState(initialMealId ?? mealForNow(meals)?.id);
+  const [weight, setWeight] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -115,10 +137,40 @@ export function Portion({ item, mealId: initialMealId }: { item: Loggable; mealI
         <LetterBadge text={item.name} tone="green" size="lg" />
         <div style={{ minWidth: 0 }}>
           <b>{item.name}</b>
-          <small>{item.brand || (perGram ? t("portion.catalogue") : t("food.lastPortion"))}</small>
+          <small>{item.brand || (item.foodId ? t("portion.catalogue") : t("food.lastPortion"))}</small>
           <span className="chip neutral tnum">{baseChip}</span>
         </div>
       </section>
+
+      {!perGram && (
+        <section className="card">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const grams = parseNum(weight);
+              if (Number.isFinite(grams) && grams > 0) onWeight(grams);
+              else setError(t("portion.needAmount"));
+            }}
+          >
+            <label className="field" style={{ marginTop: 0 }}>
+              <span>{t("portion.weight")}</span>
+              <div className="input-wrap">
+                <input
+                  className="input"
+                  inputMode="decimal"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  placeholder="0"
+                />
+                <span className="unit">g</span>
+              </div>
+            </label>
+            <button className="btn btn-secondary" type="submit" style={{ marginTop: 10 }}>
+              {t("portion.useGrams")}
+            </button>
+          </form>
+        </section>
+      )}
 
       <section className="card">
         <div className="card-row">
