@@ -17,6 +17,14 @@ def create_routine(user_id, name, items):
 
         return routine_id
 
+def get_routine_id(id, user_id):
+    with get_cursor() as cur:
+        cur.execute("""
+            SELECT * FROM routine
+            WHERE id = %s AND user_id = %s
+        """, (id, user_id))
+        return cur.fetchone()
+
 def get_routines(user_id):
     with get_cursor() as cur:
         cur.execute("""
