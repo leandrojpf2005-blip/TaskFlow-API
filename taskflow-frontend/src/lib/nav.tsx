@@ -68,6 +68,8 @@ export function NavProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     history.replaceState({ navDepth: 0 }, "");
+    // We put the scroll back ourselves; the browser would jump to the top after us.
+    history.scrollRestoration = "manual";
     const onPopState = (e: PopStateEvent) => {
       const d = typeof e.state?.navDepth === "number" ? e.state.navDepth : 0;
       depth.current = d;
