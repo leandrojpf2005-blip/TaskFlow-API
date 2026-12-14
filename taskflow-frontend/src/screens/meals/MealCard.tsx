@@ -6,12 +6,11 @@ import { useLang } from "../../lib/langHooks";
 import { useFmt } from "../../lib/useFmt";
 import { sumMacros, useDay } from "../../lib/useDay";
 import { mealLabel } from "../../lib/mealNames";
-import { parseDay, todayIso } from "../../lib/dates";
 import { LetterBadge, MacroDots, SectionHead } from "../../components/ui";
 import { EntrySheet } from "../log/EntrySheet";
 import { FoodSearch } from "../log/FoodSearch";
 import type { Macros } from "../../types/loggable";
-import type { FoodEntry } from "../../types/macros";
+import type { FoodEntry, Meal } from "../../types/macros";
 
 /** "Post-Workout" -> "PW", "Lunch" -> "L". */
 const initials = (name: string) =>
@@ -22,47 +21,28 @@ const initials = (name: string) =>
     .map((w) => w.charAt(0))
     .join("");
 
-/** Every meal of the selected day with its totals. Tapping one opens its foods. */
-export function DayMeals() {
-  const { t, lang } = useLang();
-  const f = useFmt();
+/** A meal on the Home screen: how many foods and their totals. Tapping it opens the foods. */
+export function MealCard({ meal, entries }: { meal: Meal; entries: FoodEntry[] | null }) {
+  const { lang } = useLang();
   const nav = useNav();
-  const { meals, date } = useApp();
-  const { entries, byMeal } = useDay();
-  const day = parseDay(date);
-
+  const label = mealLabel(meal.name, lang);
   return (
-    <div className="page">
-      <BackPill label={t("tab.home")} />
-      <div className="tab-head">
-        <div>
-          <h1>{t("home.meals")}</h1>
-          <p>{date === todayIso() ? t("dayMeals.subtitle") : `${f.weekdayShort(day)}, ${f.dayMonth(day)}`}</p>
-        </div>
-      </div>
-      {meals.map((meal) => {
-        const items = byMeal.get(meal.id) ?? [];
-        const label = mealLabel(meal.name, lang);
-        return (
-          <button className="card meal-row" key={meal.id} onClick={() => nav.push(<MealPage mealId={meal.id} />, "tabs", true)}>
-            <span className="meal-top">
-              <LetterBadge text={initials(label)} tone="green" whole />
-              <span className="grow">
-                <b>{label}</b>
-                <small>{entries ? <FoodCount n={items.length} /> : "…"}</small>
-              </span>
-              <ChevronRight />
-            </span>
-            <Totals totals={sumMacros(items)} />
-          </button>
-        );
-      })}
-    </div>
+    <button className="card meal-row" onClick={() => nav.push(<MealPage mealId={meal.id} />, "tabs", true)}>
+      <span className="meal-top">
+        <LetterBadge text={initials(label)} tone="green" whole />
+        <span className="grow">
+          <b>{label}</b>
+          <small>{entries ? <FoodCount n={entries.length} /> : "…"}</small>
+        </span>
+        <ChevronRight />
+      </span>
+      <Totals totals={sumMacros(entries ?? [])} />
+    </button>
   );
 }
 
 /** One meal of the selected day: its totals and foods. */
-export function MealPage({ mealId }: { mealId: number }) {
+function MealPage({ mealId }: { mealId: number }) {
   const { t, lang } = useLang();
   const f = useFmt();
   const nav = useNav();
@@ -77,7 +57,7 @@ export function MealPage({ mealId }: { mealId: number }) {
 
   return (
     <div className="page">
-      <BackPill label={t("home.meals")} />
+      <BackPill label={t("tab.home")} />
       <div className="tab-head meal-head">
         <div>
           <h1>{meal ? mealLabel(meal.name, lang) : ""}</h1>
@@ -136,7 +116,7 @@ function BackPill({ label }: { label: string }) {
   );
 }
 
-export function FoodCount({ n }: { n: number }) {
+function FoodCount({ n }: { n: number }) {
   const { t } = useLang();
   return <>{n === 0 ? t("dayMeals.none") : n === 1 ? t("dayMeals.one") : t("dayMeals.many", { n })}</>;
 }

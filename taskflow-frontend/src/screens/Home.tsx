@@ -8,9 +8,9 @@ import { useFmt } from "../lib/useFmt";
 import { sumMacros, useDay } from "../lib/useDay";
 import { addDays, parseDay, todayIso } from "../lib/dates";
 import { mealLabel } from "../lib/mealNames";
-import { EmptyState, ITile, PBar, Ring, SectionHead } from "../components/ui";
+import { EmptyState, PBar, Ring, SectionHead } from "../components/ui";
 import { FoodSearch } from "./log/FoodSearch";
-import { DayMeals, FoodCount } from "./meals/DayMeals";
+import { MealCard } from "./meals/MealCard";
 import { Nutrition } from "./more/Nutrition";
 import { MealsScreen } from "./more/Meals";
 import { NotificationsSheet } from "./more/PickSheets";
@@ -206,16 +206,7 @@ export function Home() {
           }
         />
       ) : (
-        <button className="card meal-row" onClick={() => nav.push(<DayMeals />, "tabs")}>
-          <span className="meal-top">
-            <ITile icon={UtensilsCrossed} />
-            <span className="grow">
-              <b>{t("dayMeals.open")}</b>
-              <small>{entries ? <FoodCount n={entries.length} /> : "…"}</small>
-            </span>
-            <ChevronRight />
-          </span>
-        </button>
+        meals.map((meal) => <MealCard key={meal.id} meal={meal} entries={entries && (byMeal.get(meal.id) ?? [])} />)
       )}
 
       {tip && (
