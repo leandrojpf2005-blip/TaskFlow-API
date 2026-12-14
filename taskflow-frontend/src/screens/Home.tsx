@@ -1,48 +1,30 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, ChevronLeft, ChevronRight, Flame, Plus, Sparkles, UtensilsCrossed } from "lucide-react";
-import { getDay } from "../api/macros";
+import { Bell, ChevronLeft, ChevronRight, Flame, Sparkles, UtensilsCrossed } from "lucide-react";
 import { getStreak, type Streak } from "../api/stats";
 import { useApp } from "../lib/appData";
 import { useNav } from "../lib/nav";
 import { useLang } from "../lib/langHooks";
 import { useFmt } from "../lib/useFmt";
+import { sumMacros, useDay } from "../lib/useDay";
 import { addDays, parseDay, todayIso } from "../lib/dates";
 import { mealLabel } from "../lib/mealNames";
-import { EmptyState, LetterBadge, MacroDots, PBar, Ring, SectionHead } from "../components/ui";
-import { EntrySheet } from "./log/EntrySheet";
+import { EmptyState, ITile, PBar, Ring, SectionHead } from "../components/ui";
 import { FoodSearch } from "./log/FoodSearch";
+import { DayMeals, FoodCount } from "./meals/DayMeals";
 import { Nutrition } from "./more/Nutrition";
 import { MealsScreen } from "./more/Meals";
 import { NotificationsSheet } from "./more/PickSheets";
-import type { FoodEntry } from "../types/macros";
-
-const MEAL_TONES = ["green", "green", "coral", "coral"] as const;
 
 export function Home() {
   const { t, lang } = useLang();
   const f = useFmt();
   const nav = useNav();
   const { user, profile, meals, date, setDate, version } = useApp();
-  // Keyed by what was fetched, so a stale day never shows under a new date.
-  const [loaded, setLoaded] = useState<{ key: string; entries: FoodEntry[] } | null>(null);
+  const { entries, byMeal } = useDay();
   const [streak, setStreak] = useState<Streak | null>(null);
-  const [editing, setEditing] = useState<FoodEntry | null>(null);
   const [bellOpen, setBellOpen] = useState(false);
 
   const today = todayIso();
-
-  const dayKey = `${date}|${version.diary}`;
-  const entries = loaded?.key === dayKey ? loaded.entries : null;
-
-  useEffect(() => {
-    let live = true;
-    getDay(date)
-      .then((e) => live && setLoaded({ key: dayKey, entries: e }))
-      .catch(() => live && setLoaded({ key: dayKey, entries: [] }));
-    return () => {
-      live = false;
-    };
-  }, [date, dayKey]);
 
   useEffect(() => {
     let live = true;
@@ -52,22 +34,7 @@ export function Home() {
     };
   }, [version.diary, version.workouts]);
 
-  const totals = useMemo(() => {
-    const sum = { calories: 0, protein: 0, carbs: 0, fat: 0 };
-    for (const e of entries ?? []) {
-      sum.calories += e.calories ?? 0;
-      sum.protein += Number(e.protein ?? 0);
-      sum.carbs += Number(e.carbs ?? 0);
-      sum.fat += Number(e.fat ?? 0);
-    }
-    return sum;
-  }, [entries]);
-
-  const byMeal = useMemo(() => {
-    const m = new Map<number, FoodEntry[]>();
-    for (const e of entries ?? []) m.set(e.meal_id, [...(m.get(e.meal_id) ?? []), e]);
-    return m;
-  }, [entries]);
+  const totals = useMemo(() => sumMacros(entries ?? []), [entries]);
 
   const goal = profile.target_calories ?? 0;
   const eaten = Math.round(totals.calories);
@@ -239,59 +206,16 @@ export function Home() {
           }
         />
       ) : (
-        meals.map((meal, i) => {
-          const items = byMeal.get(meal.id) ?? [];
-          const kcal = items.reduce((a, e) => a + (e.calories ?? 0), 0);
-          const target = meal.target_calories ?? 0;
-          const tone = MEAL_TONES[i % MEAL_TONES.length];
-          const label = mealLabel(meal.name, lang);
-          return (
-            <section className="card meal-card" key={meal.id}>
-              <div className="meal-top">
-                <LetterBadge text={label} tone={tone} />
-                <div className="grow">
-                  <b>{label}</b>
-                  <small className="tnum">
-                    {target > 0 ? `${f.kcal(kcal)} / ${f.kcal(target)} kcal` : `${f.kcal(kcal)} kcal`}
-                  </small>
-                </div>
-                <button className="pill-btn" onClick={() => openFood(meal.id)}>
-                  <Plus />
-                  {t("home.addFood")}
-                </button>
-              </div>
-              {target > 0 && (
-                <PBar value={kcal} max={target} thin color={tone === "coral" || kcal > target ? "var(--coral)" : undefined} />
-              )}
-              {items.length === 0 ? (
-                <div className="meal-empty">{t("home.noEntries")}</div>
-              ) : (
-                <ul className="entries">
-                  {items.map((e) => (
-                    <li key={e.id}>
-                      <button className="entry" onClick={() => setEditing(e)}>
-                        <LetterBadge text={e.food_name} />
-                        <div className="grow">
-                          <b>{e.food_name}</b>
-                          <MacroDots
-                            protein={Number(e.protein ?? 0)}
-                            carbs={Number(e.carbs ?? 0)}
-                            fat={Number(e.fat ?? 0)}
-                            fmt={f.g}
-                          />
-                        </div>
-                        <div className="kcal-col">
-                          <b className="tnum">{f.kcal(e.calories ?? 0)}</b>
-                          <small>kcal</small>
-                        </div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })
+        <button className="card meal-row" onClick={() => nav.push(<DayMeals />, "tabs")}>
+          <span className="meal-top">
+            <ITile icon={UtensilsCrossed} />
+            <span className="grow">
+              <b>{t("dayMeals.open")}</b>
+              <small>{entries ? <FoodCount n={entries.length} /> : "…"}</small>
+            </span>
+            <ChevronRight />
+          </span>
+        </button>
       )}
 
       {tip && (
@@ -307,7 +231,6 @@ export function Home() {
         </button>
       )}
 
-      {editing && <EntrySheet entry={editing} onClose={() => setEditing(null)} />}
       {bellOpen && <NotificationsSheet onClose={() => setBellOpen(false)} />}
     </div>
   );
