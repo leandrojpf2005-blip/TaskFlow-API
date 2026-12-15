@@ -74,6 +74,10 @@ def test_get_missing_workout_404():
     r = client.get("/workouts/99999999", headers=headers)
     assert r.status_code == 404, f"expected 404 for missing workout, got {r.status_code}"
 
+def test_delete_missing_workout_404():
+    headers = _auth_headers()
+    r = client.delete("/workouts/99999999", headers=headers)
+    assert r.status_code == 404, f"expected 404 for missing workout, got {r.status_code}"
 
 def _new_routine(headers, items):
     r = client.post("/routines", headers=headers, json={"name": "Push", "items": items})
