@@ -1,7 +1,14 @@
+from fastapi import HTTPException
 from app.workouts import repository as workout_repo
 from app.workouts.schemas import NewWorkout
+from app.routines.repository import get_routine_id
 
 def new_workout(user_id, workout: NewWorkout):
+    if workout.routine_id is not None:
+        routine_check = get_routine_id(workout.routine_id, user_id)
+        if routine_check is None:
+            raise HTTPException(status_code=404, detail="Routine not found")
+
     return workout_repo.new_workout(
         user_id,
         workout.routine_id,
