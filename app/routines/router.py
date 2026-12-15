@@ -23,7 +23,7 @@ def create_routine(routine: NewRoutine, user=Depends(get_current_user)):
 
 
 @router.delete("/{id}")
-def delete_routine(id, user=Depends(get_current_user)):
+def delete_routine(id: int, user=Depends(get_current_user)):
     routine = routine_service.delete_routine(user["id"], id)
     if not routine:
         raise HTTPException(status_code=404, detail="Routine not found")

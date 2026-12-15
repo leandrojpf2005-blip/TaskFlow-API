@@ -29,8 +29,8 @@ def new_workout(workout: NewWorkout, user=Depends(get_current_user)):
     return {"id": workout_id}
 
 @router.delete("/{id}")
-def delete_workout(id, user=Depends(get_current_user)):
+def delete_workout(id: int, user=Depends(get_current_user)):
     workout = workout_service.delete_workout(user["id"], id)
-    if workout is None:
+    if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
     return {"deleted": workout}
