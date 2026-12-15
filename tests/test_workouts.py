@@ -78,3 +78,51 @@ def test_delete_missing_workout_404():
     headers = _auth_headers()
     r = client.delete("/workouts/99999999", headers=headers)
     assert r.status_code == 404, f"expected 404 for missing workout, got {r.status_code}"
+
+def _new_routine(headers, items):
+    r = client.post("/routines", headers=headers, json={"name": "Push", "items": items})
+    assert r.status_code == 200, f"create routine failed: {r.status_code} {r.text}"
+    return r.json()["id"]
+
+
+def _save_workout(headers, routine_id):
+    return client.post("/workouts", headers=headers, json={
+        "routine_id": routine_id,
+        "duration": 3000,
+        "sets": [],
+    })
+
+
+def test_save_workout_with_own_routine():
+    user = _auth_headers()
+    routine_id = _new_routine(user, [{"exercise_id": _an_exercise_id(user), "sets": 3}])
+
+    r = _save_workout(user, routine_id)
+
+    assert r.status_code == 200, r.text
+    assert client.get("/workouts", headers=user).json()[0]["routine_id"] == routine_id
+
+
+def test_save_workout_with_own_empty_routine():
+    user = _auth_headers()
+
+    r = _save_workout(user, _new_routine(user, []))
+
+    assert r.status_code == 200, r.text
+
+
+def test_cannot_save_workout_with_another_users_routine():
+    user_a = _auth_headers()
+    user_b = _auth_headers()
+    routine_of_a = _new_routine(user_a, [])
+
+    r = _save_workout(user_b, routine_of_a)
+
+    assert r.status_code == 404, r.text
+    assert client.get("/workouts", headers=user_b).json() == []
+
+
+def test_cannot_save_workout_with_missing_routine():
+    r = _save_workout(_auth_headers(), 99999999)
+
+    assert r.status_code == 404, r.text
