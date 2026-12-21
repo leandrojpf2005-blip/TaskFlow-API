@@ -1,0 +1,21 @@
+name: Release
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      # Reads the Conventional Commit titles merged into main and keeps a
+      # release PR open with the next version + changelog. Merging that PR
+      # creates the vX.Y.Z tag, which the server's deploy script picks up.
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

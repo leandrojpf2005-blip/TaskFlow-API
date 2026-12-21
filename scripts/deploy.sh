@@ -4,8 +4,9 @@ set -euo pipefail
 
 main() {
     cd "$HOME/TaskFlow-API"
-    git fetch
-    new=$(git rev-parse origin/main)
+    git fetch --tags
+    tag=$(git describe --tags --abbrev=0 origin/main)
+    new=$(git rev-parse "$tag^{commit}")
     deployed=$(cat ~/.taskflow-deployed)
 
     if [ "$new" = "$deployed" ]; then
