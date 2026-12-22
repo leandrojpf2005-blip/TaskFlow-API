@@ -4,6 +4,13 @@ All notable changes to UpLift are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/);
 this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.0](https://github.com/leandrojpf2005-blip/TaskFlow-API/compare/v0.8.0...v0.9.0) (2026-12-22)
+
+
+### Features
+
+* save bio and phase in the profile ([#39](https://github.com/leandrojpf2005-blip/TaskFlow-API/issues/39)) ([f552646](https://github.com/leandrojpf2005-blip/TaskFlow-API/commit/f552646bdb48df60b0a328a518d21f9926f33fcc))
+
 ## [Unreleased]
 ### Added
 - (features you're working on but haven't shipped yet)
