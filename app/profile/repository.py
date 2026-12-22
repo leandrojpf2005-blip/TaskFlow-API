@@ -41,3 +41,18 @@ def save_targets(user_id, target_calories, target_protein_g, target_carbs_g, tar
     """, (target_calories, target_protein_g, target_carbs_g, target_fat_g, user_id))
         row = cur.fetchone()
         return row
+
+def save_about(user_id, bio, phase, phase_start_date, phase_end_date):
+    with get_cursor() as cur:
+        cur.execute("""
+            UPDATE profile
+            SET bio = %s,
+                phase = %s,
+                phase_start_date = %s,
+                phase_end_date = %s
+            WHERE user_id = %s
+            RETURNING * 
+    """, (bio, phase, phase_start_date, phase_end_date, user_id))
+        row = cur.fetchone()
+        return row
+    
