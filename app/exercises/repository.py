@@ -20,6 +20,14 @@ def get_exercises(q=None):
             """)
         return cur.fetchall()
 
+def get_exercise_id(id):
+    with get_cursor() as cur:
+        cur.execute("""
+            SELECT * FROM exercise
+            WHERE id = %s
+        """, (id, ))
+        return cur.fetchone()
+
 def new_exercise(name, primary_muscles, instructions):
     with get_cursor() as cur:
         cur.execute("""

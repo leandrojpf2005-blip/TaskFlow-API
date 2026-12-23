@@ -1,6 +1,5 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
-
 
 class WorkoutSetIn(BaseModel):
     exercise_id: int
@@ -42,3 +41,9 @@ class LastPerformanceOut(BaseModel):
     exercise_id: int
     date: datetime
     sets: list[LastSetOut]
+
+class CardioIn ( BaseModel ):
+    exercise_id: int
+    duration_seconds: int = Field(gt=0)
+    distance_meters: int | None = Field(default=None, ge=0)
+    date: datetime | None = None

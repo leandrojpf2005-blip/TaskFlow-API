@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.workouts import service as workout_service
 from app.users.dependencies import get_current_user
-from app.workouts.schemas import NewWorkout, WorkoutOut, WorkoutSetOut, LastPerformanceOut
+from app.workouts.schemas import CardioIn, NewWorkout, WorkoutOut, WorkoutSetOut, LastPerformanceOut
 
 router = APIRouter(prefix="/workouts", tags=["workout"])
 
@@ -27,6 +27,11 @@ def get_workout(id: int, user=Depends(get_current_user)):
 def new_workout(workout: NewWorkout, user=Depends(get_current_user)):
     workout_id = workout_service.new_workout(user["id"], workout)
     return {"id": workout_id}
+
+@router.post("/cardio")
+def new_cardio(cardio: CardioIn, user=Depends(get_current_user)):
+    cardio_id = workout_service.new_cardio(user["id"], cardio)
+    return {"id": cardio_id}
 
 @router.delete("/{id}")
 def delete_workout(id: int, user=Depends(get_current_user)):

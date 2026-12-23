@@ -17,6 +17,21 @@ def new_workout(user_id, routine_id, duration, date,  sets):
 
         return workout_id
 
+def new_cardio(user_id, exercise_id, duration_seconds, distance_meters, date):
+    with get_cursor() as cur:
+        cur.execute("""
+            INSERT INTO workout (user_id, duration, date)
+            VALUES (%s, %s, COALESCE(%s, now()))
+            RETURNING id
+        """, (user_id, duration_seconds, date))
+        workout_id = cur.fetchone()["id"]
+
+        cur.execute("""
+            INSERT INTO workout_set (workout_id, exercise_id, set_number, weight, reps, duration_seconds, distance_meters)
+            VALUES (%s, %s, 1, 0, 0, %s, %s)
+        """, (workout_id, exercise_id, duration_seconds, distance_meters))
+        return workout_id
+
 def get_workouts(user_id):
     with get_cursor() as cur:
         cur.execute("""
