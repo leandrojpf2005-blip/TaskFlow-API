@@ -1,7 +1,8 @@
 from fastapi import HTTPException
 from app.workouts import repository as workout_repo
-from app.workouts.schemas import NewWorkout
+from app.workouts.schemas import NewWorkout, CardioIn
 from app.routines.repository import get_routine_id
+from app.exercises.repository import get_exercise_id
 
 def new_workout(user_id, workout: NewWorkout):
     if workout.routine_id is not None:
@@ -15,6 +16,21 @@ def new_workout(user_id, workout: NewWorkout):
         workout.duration,
         workout.date,
         workout.sets
+    )
+
+def new_cardio(user_id, cardio: CardioIn):
+    exercise_check = get_exercise_id(cardio.exercise_id)
+    if exercise_check is None:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    if exercise_check["type"] != "cardio":
+        raise HTTPException(status_code=422, detail="Invalid exercise type")
+
+    return workout_repo.new_cardio(
+        user_id,
+        cardio.exercise_id,
+        cardio.duration_seconds,
+        cardio.distance_meters,
+        cardio.date
     )
 
 def get_workouts(user_id):
