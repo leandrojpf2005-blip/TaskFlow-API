@@ -4,6 +4,13 @@ All notable changes to UpLift are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/);
 this project follows [Semantic Versioning](https://semver.org/).
 
+## [0.10.0](https://github.com/leandrojpf2005-blip/TaskFlow-API/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### Features
+
+* log cardio sessions with duration and distance ([#41](https://github.com/leandrojpf2005-blip/TaskFlow-API/issues/41)) ([1a038b4](https://github.com/leandrojpf2005-blip/TaskFlow-API/commit/1a038b49239ba0b59652ff8c5f9fc1c32e8db873))
+
 ## [0.9.0](https://github.com/leandrojpf2005-blip/TaskFlow-API/compare/v0.8.0...v0.9.0) (2026-12-22)
 
 
