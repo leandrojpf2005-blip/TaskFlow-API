@@ -1,6 +1,6 @@
 from app.db.database import get_cursor
 
-def get_exercises(q=None):
+def get_exercises(q=None, exercise_type= None):
     with get_cursor() as cur:
         # inactive rows are the old catalogue: kept for workout history, hidden here
         if q:
@@ -9,15 +9,15 @@ def get_exercises(q=None):
                 WHERE is_active AND (
                     name ILIKE %s
                     OR EXISTS (SELECT 1 FROM jsonb_each_text(names) n WHERE n.value ILIKE %s)
-                )
+                ) AND (%s IS NULL OR type = %s)
                 ORDER BY name
-            """, (f"%{q}%", f"%{q}%"))
+            """, (f"%{q}%", f"%{q}%", exercise_type, exercise_type))
         else:
             cur.execute("""
                 SELECT * FROM exercise
-                WHERE is_active
+                WHERE is_active AND (%s IS NULL OR type = %s)
                 ORDER BY name
-            """)
+            """, (exercise_type, exercise_type))
         return cur.fetchall()
 
 def get_exercise_id(id):
