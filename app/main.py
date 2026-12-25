@@ -13,6 +13,7 @@ from app.recipes import router as recipes
 from app.exercises import router as exercises
 from app.routines import router as routines
 from app.workouts import router as workouts
+from app.stats import router as stats
 
 app = FastAPI()
 
@@ -33,3 +34,4 @@ app.include_router(recipes.router)
 app.include_router(exercises.router)
 app.include_router(routines.router)
 app.include_router(workouts.router)
+app.include_router(stats.router)
